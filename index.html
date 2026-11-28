@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>캘린더 투두</title>
+<meta name="description" content="구글 캘린더 일정과 할 일을 한 화면에서. 설치해서 앱처럼 쓰는 투두리스트.">
+<meta name="theme-color" content="#f3f4f6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="캘린더투두">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/favicon.png">
+<link rel="apple-touch-icon" href="./assets/icon-180.png">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="head">
+    <div class="topbar">
+      <div class="topbar__titles">
+        <h1 class="topbar__date" id="headDate">—</h1>
+        <p class="topbar__sync" id="syncLine"><span class="dot dot--idle"></span><span id="syncText">불러오는 중…</span></p>
+      </div>
+      <div class="topbar__actions">
+        <button type="button" class="chipbtn" id="btnToday">오늘</button>
+        <button type="button" class="iconbtn" id="btnRefresh" aria-label="새로고침" title="새로고침">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="iconbtn" id="btnMore" aria-label="설정" title="설정">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="week" id="weekStrip" aria-label="날짜 선택"></nav>
+  </header>
+
+  <main class="main">
+    <section class="section section--events" aria-labelledby="eventsTitle">
+      <div class="section__head">
+        <h2 class="section__title" id="eventsTitle">일정</h2>
+        <span class="section__count" id="eventCount"></span>
+      </div>
+      <div id="eventList" class="events"></div>
+    </section>
+
+    <section class="section section--todos" aria-labelledby="todosTitle">
+      <div class="section__head">
+        <h2 class="section__title" id="todosTitle">할 일</h2>
+        <span class="section__count" id="todoCount"></span>
+      </div>
+      <ul id="todoList" class="todos"></ul>
+      <button type="button" class="donebar" id="doneBar" hidden></button>
+      <ul id="doneList" class="todos todos--done" hidden></ul>
+    </section>
+  </main>
+
+  <form class="quickadd" id="quickAdd" autocomplete="off">
+    <div class="quickadd__chips" id="addChips" role="group" aria-label="날짜 지정">
+      <button type="button" class="pick" data-add-when="day">오늘</button>
+      <button type="button" class="pick" data-add-when="tomorrow">내일</button>
+      <button type="button" class="pick" data-add-when="week">이번 주</button>
+      <button type="button" class="pick" data-add-when="none">날짜 없음</button>
+      <button type="button" class="pick pick--star" id="addStar" aria-pressed="false" title="중요">★</button>
+    </div>
+    <div class="quickadd__row">
+      <input class="quickadd__input" id="addInput" type="text" placeholder="할 일을 입력하세요" enterkeyhint="done" maxlength="200">
+      <button class="quickadd__btn" type="submit" id="addBtn" aria-label="추가">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- 할 일 편집 -->
+<dialog class="sheet" id="editorSheet">
+  <form method="dialog" class="sheet__inner" id="editorForm">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <h2 class="sheet__title">할 일 편집</h2>
+    <label class="field">
+      <span class="field__label">내용</span>
+      <input class="field__input" id="edText" type="text" maxlength="200" required>
+    </label>
+    <div class="field">
+      <span class="field__label">날짜</span>
+      <div class="picks" id="edDates">
+        <button type="button" class="pick" data-ed-date="today">오늘</button>
+        <button type="button" class="pick" data-ed-date="tomorrow">내일</button>
+        <button type="button" class="pick" data-ed-date="week">이번 주</button>
+        <button type="button" class="pick" data-ed-date="none">없음</button>
+        <input type="date" class="pick pick--date" id="edDateInput" aria-label="날짜 직접 선택">
+      </div>
+    </div>
+    <label class="field field--row">
+      <span class="field__label">중요</span>
+      <button type="button" class="switch" id="edStar" aria-pressed="false"><span>★</span></button>
+    </label>
+    <label class="field">
+      <span class="field__label">메모</span>
+      <textarea class="field__input field__input--area" id="edMemo" rows="3" maxlength="1000" placeholder="메모 (선택)"></textarea>
+    </label>
+    <div class="sheet__actions">
+      <button type="button" class="btn btn--ghost" id="edDelete">삭제</button>
+      <a class="btn btn--ghost" id="edCalendar" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" style="margin-right:5px"><path d="M7 2v2H5.5A2.5 2.5 0 0 0 3 6.5v12A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 18.5 4H17V2h-2v2H9V2H7Zm12 8v8.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V10h14ZM7 12v2h2v-2H7Zm4 0v2h2v-2h-2Zm4 0v2h2v-2h-2Zm-8 4v2h2v-2H7Zm4 0v2h2v-2h-2Z" fill="currentColor"/></svg>캘린더 추가</a>
+      <button type="button" class="btn btn--primary" id="edSave">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 설정/동기화 -->
+<dialog class="sheet" id="settingsSheet">
+  <div class="sheet__inner">
+    <div class="sheet__grip" aria-hidden="true"></div>
+    <h2 class="sheet__title">동기화 · 설정</h2>
+    <p class="sheet__lead" id="syncStatus">—</p>
+
+    <div class="setting">
+      <div class="setting__head">이 기기에서 쓰는 링크</div>
+      <div class="setting__row">
+        <input class="field__input" id="myLink" type="text" readonly>
+        <button type="button" class="btn btn--primary btn--sm" id="btnCopyLink">복사</button>
+      </div>
+      <p class="setting__hint">이 링크(#k= 열쇠 포함)를 아는 기기만 같은 할 일·일정을 봅니다. 열쇠는 서버에 저장되지 않아요.</p>
+    </div>
+
+    <div class="setting">
+      <div class="setting__head">다른 기기 링크 붙여넣기</div>
+      <div class="setting__row">
+        <input class="field__input" id="joinLink" type="text" placeholder="https://…?sync=… #k=…">
+        <button type="button" class="btn btn--sm" id="btnJoin">연결</button>
+      </div>
+    </div>
+
+    <div class="setting setting--row">
+      <span>지금 동기화</span>
+      <button type="button" class="btn btn--sm" id="btnSyncNow">실행</button>
+    </div>
+    <div class="setting setting--row">
+      <span>이 기기만 사용 (동기화 해제)</span>
+      <button type="button" class="btn btn--sm" id="btnLeave">해제</button>
+    </div>
+
+    <div class="setting">
+      <div class="setting__head">홈 화면에 추가</div>
+      <p class="setting__hint">아이폰: 사파리 공유 → ‘홈 화면에 추가’ · 안드로이드: 크롬 메뉴 → ‘앱 설치’</p>
+    </div>
+
+    <p class="sheet__foot">캘린더 투두 v1.0 · 일정은 레이카가 14일치를 주기적으로 갱신합니다.</p>
+    <button type="button" class="btn btn--primary btn--wide" id="btnCloseSettings">닫기</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

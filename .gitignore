@@ -1,0 +1,10 @@
+# 검증 스크린샷 (개인 일정이 담겨 있어 저장소에 올리지 않는다)
+screenshots/
+
+# 로컬 동기화 설정 (syncId·열쇠)
+state/
+
+# 로컬 빌드 산출물 / 잡동사니
+build/
+*.log
+.DS_Store
