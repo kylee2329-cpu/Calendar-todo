@@ -32,6 +32,14 @@ gog calendar (14일) → tools/push_calendar.py → AES-256-GCM → Firebase RTD
 - 캘린더는 **읽기 전용**이다. 앱은 일정을 만들지 않고, 필요하면 구글 캘린더 새 일정 링크로 넘긴다.
 - 할 일은 앱이 `/todo/<syncId>/todos.json` 에 암호문으로 올린다. 서버에는 `{v:2, iv, ct}` 만 남는다.
 
+## 배포 (GitHub Pages)
+
+1. 저장소 `Settings → Pages → Source: Deploy from a branch → main / (root) → Save`
+2. 1~2분 뒤 `https://kylee2329-cpu.github.io/Calendar-todo/` 에서 열린다.
+   **경로의 대소문자를 지켜야 한다**(`calendar-todo` 로 쓰면 404).
+3. 휴대폰에서 그 주소를 열고 `?sync=…#k=…` 가 붙은 링크로 한 번 열면
+   그 뒤로는 주소 없이 열어도 같은 방을 쓴다. 홈 화면에 추가하면 앱처럼 뜬다.
+
 ## 개발 · 검증
 
 ```bash
