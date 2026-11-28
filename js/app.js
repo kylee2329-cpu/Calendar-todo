@@ -297,6 +297,14 @@ function renderSync() {
     line.textContent = '오프라인 · 이 기기에 저장';
     return;
   }
+  const staleMs = state.lastCalSync ? Date.now() - state.lastCalSync : 0;
+  if (state.lastCalSync && staleMs > 36 * 3600000) {
+    // 매일 아침 갱신이 멈추면 알 수 있게
+    dot.classList.add('dot--warn');
+    const days = Math.floor(staleMs / 86400000);
+    line.textContent = `캘린더 갱신이 ${days}일째 없어요`;
+    return;
+  }
   const parts = [];
   if (state.lastCalSync) parts.push(`캘린더 ${clock(state.lastCalSync)}`);
   if (state.lastTodoSync) parts.push(`할 일 ${ago(state.lastTodoSync)}`);
