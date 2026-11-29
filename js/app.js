@@ -4,9 +4,9 @@
    · 링크의 #k= 열쇠로만 복호화 · 기기 간 암호화 동기화
    =========================================================== */
 
-import * as store from './store.js';
-import { looksLikeKey } from './crypto.js';
-import * as sync from './sync.js';
+import * as store from './store.js?v=1104';
+import { looksLikeKey } from './crypto.js?v=1104';
+import * as sync from './sync.js?v=1104';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const POLL_MS = 15000;

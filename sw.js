@@ -4,17 +4,17 @@
    · 오프라인에서도 마지막으로 받은 화면은 열린다
    =========================================================== */
 
-const VERSION = 'v1.1.3';
+const VERSION = 'v1.1.4';
 const SHELL_CACHE = `ct-shell-${VERSION}`;
 
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css',
-  './js/app.js',
-  './js/crypto.js',
-  './js/store.js',
-  './js/sync.js',
+  './css/styles.css?v=1104',
+  './js/app.js?v=1104',
+  './js/crypto.js?v=1104',
+  './js/store.js?v=1104',
+  './js/sync.js?v=1104',
   './manifest.webmanifest',
   './assets/icon-192.png?v=2',
   './assets/icon-512.png?v=2',
@@ -73,6 +73,17 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
     const hit = await cache.match(req);
+    const isCode = /\.(?:js|css)$/i.test(url.pathname);
+    if (isCode) {
+      // 코드는 네트워크 우선 → 새 버전이 첫 실행에 반영, 오프라인이면 캐시
+      try {
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      } catch {
+        return hit || Response.error();
+      }
+    }
     const network = fetch(req).then((res) => {
       if (res.ok) cache.put(req, res.clone()).catch(() => {});
       return res;

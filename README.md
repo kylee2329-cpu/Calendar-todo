@@ -42,6 +42,14 @@ gog calendar (14일) → tools/push_calendar.py → AES-256-GCM → Firebase RTD
 3. 휴대폰에서 그 주소를 열고 `?sync=…#k=…` 가 붙은 링크로 한 번 열면
    그 뒤로는 주소 없이 열어도 같은 방을 쓴다. 홈 화면에 추가하면 앱처럼 뜬다.
 
+## 업데이트할 때
+
+배포한 새 코드가 첫 실행에 바로 뜨게 하려면 세 곳의 버전을 함께 올린다.
+
+1. `sw.js` 의 `VERSION`(예: `v1.1.4`) 과 `SHELL` 목록의 `?v=`
+2. `index.html` 의 `css/styles.css?v=` · `js/app.js?v=`
+3. `js/app.js` · `js/sync.js` 의 `import … ?v=`
+
 ## 개발 · 검증
 
 ```bash
@@ -61,7 +69,7 @@ js/app.js               렌더링 · 할 일 · 동기화 루프
 js/crypto.js            AES-256-GCM 봉인/해제
 js/store.js             localStorage 저장소
 js/sync.js              Firebase RTDB REST
-sw.js                   서비스워커 (앱 셸 캐시, Firebase 는 직통)
+sw.js                   서비스워커 (페이지·코드는 네트워크 우선, 아이콘은 캐시)
 manifest.webmanifest    PWA 매니페스트
 assets/                 아이콘 (tools/make_icons.py 로 생성)
 tools/push_calendar.py  구글 캘린더 → 암호화 → Firebase
