@@ -56,7 +56,7 @@
     </section>
   </main>
 
-  <form class="quickadd" id="quickAdd" autocomplete="off">
+  <form class="quickadd" id="quickAdd" autocomplete="off" novalidate>
     <div class="quickadd__chips" id="addChips" role="group" aria-label="날짜 지정">
       <button type="button" class="pick" data-add-when="day">오늘</button>
       <button type="button" class="pick" data-add-when="tomorrow">내일</button>
@@ -87,7 +87,7 @@
 
 <!-- 할 일 편집 -->
 <dialog class="sheet" id="editorSheet">
-  <form method="dialog" class="sheet__inner" id="editorForm">
+  <form method="dialog" class="sheet__inner" id="editorForm" novalidate>
     <div class="sheet__grip" aria-hidden="true"></div>
     <h2 class="sheet__title">할 일 편집</h2>
     <label class="field">
