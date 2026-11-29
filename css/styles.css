@@ -19,6 +19,8 @@
   --star-soft: #fff6e5;
   --done: #16a34a;
   --danger: #dc2626;
+  --repeat-ink: #6d28d9;
+  --repeat-soft: #f2ecff;
   --radius: 16px;
   --radius-sm: 10px;
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
@@ -43,6 +45,8 @@
     --accent-ink: #a9c3ff;
     --accent-soft: #17233c;
     --star-soft: #2c2413;
+    --repeat-ink: #c4b5fd;
+    --repeat-soft: #241b3a;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 18px rgba(0, 0, 0, .35);
   }
@@ -331,6 +335,8 @@ button { -webkit-appearance: none; appearance: none; }
   white-space: nowrap;
 }
 .tag--star { color: #b45309; background: var(--star-soft); }
+.tag--time { color: var(--accent-ink); background: var(--accent-soft); font-variant-numeric: tabular-nums; }
+.tag--repeat { color: var(--repeat-ink); background: var(--repeat-soft); }
 .tag--late { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .tag--cal { color: var(--accent-ink); background: var(--accent-soft); }
 .tag__memo { font-size: 11px; color: var(--faint); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -447,6 +453,42 @@ button { -webkit-appearance: none; appearance: none; }
 .pick--star.is-on { background: var(--star-soft); border-color: color-mix(in srgb, var(--star) 45%, transparent); }
 .pick--date { padding: 4px 8px; color: var(--muted); font-weight: 600; max-width: 132px; }
 
+/* 시간 · 반복 칩 */
+.pick--time { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; }
+.pick--time input[type="time"] {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  margin: 0;
+  width: 70px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pick--time input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+
+select.pick {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 6px 22px 6px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 5px center;
+  background-size: 13px;
+}
+select.pick:focus { outline: none; border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+select.pick option { color: #111827; background: #fff; }
+
+.pick--timebox {
+  font-variant-numeric: tabular-nums;
+  padding: 5px 9px;
+  color: var(--ink-2);
+}
+
 .quickadd__row { display: flex; gap: 8px; align-items: center; }
 
 .quickadd__input {
@@ -538,6 +580,23 @@ button { -webkit-appearance: none; appearance: none; }
 .field__input:focus { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 .picks { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.field__hint { margin: 7px 0 0; font-size: 11.5px; color: var(--faint); line-height: 1.45; }
+.field__hint:empty { margin: 0; }
+
+.picks--wd { margin-top: 9px; }
+.wd {
+  width: 37px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.wd.is-on { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 .switch {
   border: 1px solid var(--line);

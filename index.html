@@ -63,6 +63,17 @@
       <button type="button" class="pick" data-add-when="week">이번 주</button>
       <button type="button" class="pick" data-add-when="none">날짜 없음</button>
       <button type="button" class="pick pick--star" id="addStar" aria-pressed="false" title="중요">★</button>
+      <label class="pick pick--time" title="시간">
+        <span aria-hidden="true">⏰</span>
+        <input type="time" id="addTime" aria-label="시간 지정 (선택)">
+      </label>
+      <select class="pick pick--repeat" id="addRepeat" aria-label="반복 주기">
+        <option value="none">반복 안 함</option>
+        <option value="daily">🔁 매일</option>
+        <option value="weekdays">🔁 평일</option>
+        <option value="weekly">🔁 매주</option>
+        <option value="monthly">🔁 매월</option>
+      </select>
     </div>
     <div class="quickadd__row">
       <input class="quickadd__input" id="addInput" type="text" placeholder="할 일을 입력하세요" enterkeyhint="done" maxlength="200">
@@ -90,6 +101,33 @@
         <button type="button" class="pick" data-ed-date="week">이번 주</button>
         <button type="button" class="pick" data-ed-date="none">없음</button>
         <input type="date" class="pick pick--date" id="edDateInput" aria-label="날짜 직접 선택">
+      </div>
+      <p class="field__hint" id="edDatesHint"></p>
+    </div>
+    <div class="field">
+      <span class="field__label">시간 (선택)</span>
+      <div class="picks">
+        <input type="time" class="pick pick--timebox" id="edTime" aria-label="시간">
+        <button type="button" class="pick" id="edTimeClear">비움</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field__label">반복</span>
+      <div class="picks" id="edRepeat">
+        <button type="button" class="pick" data-rep="none">반복 안 함</button>
+        <button type="button" class="pick" data-rep="daily">매일</button>
+        <button type="button" class="pick" data-rep="weekdays">평일 (월~금)</button>
+        <button type="button" class="pick" data-rep="weekly">매주</button>
+        <button type="button" class="pick" data-rep="monthly">매월</button>
+      </div>
+      <div class="picks picks--wd" id="edWeekdays" hidden>
+        <button type="button" class="wd" data-ed-wd="1">월</button>
+        <button type="button" class="wd" data-ed-wd="2">화</button>
+        <button type="button" class="wd" data-ed-wd="3">수</button>
+        <button type="button" class="wd" data-ed-wd="4">목</button>
+        <button type="button" class="wd" data-ed-wd="5">금</button>
+        <button type="button" class="wd" data-ed-wd="6">토</button>
+        <button type="button" class="wd" data-ed-wd="0">일</button>
       </div>
     </div>
     <label class="field field--row">
@@ -146,7 +184,7 @@
       <p class="setting__hint">아이폰: 사파리 공유 → ‘홈 화면에 추가’ · 안드로이드: 크롬 메뉴 → ‘앱 설치’</p>
     </div>
 
-    <p class="sheet__foot">캘린더 투두 v1.0 · 일정은 레이카가 14일치를 주기적으로 갱신합니다.</p>
+    <p class="sheet__foot">캘린더 투두 v1.1 · 일정은 레이카가 14일치를 주기적으로 갱신합니다.</p>
     <button type="button" class="btn btn--primary btn--wide" id="btnCloseSettings">닫기</button>
   </div>
 </dialog>

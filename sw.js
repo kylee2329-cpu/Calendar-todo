@@ -4,7 +4,7 @@
    · 오프라인에서도 마지막으로 받은 화면은 열린다
    =========================================================== */
 
-const VERSION = 'v1.0.1';
+const VERSION = 'v1.1.0';
 const SHELL_CACHE = `ct-shell-${VERSION}`;
 
 const SHELL = [

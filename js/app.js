@@ -27,6 +27,8 @@ const state = {
   syncing: false,
   editId: null,
   edDate: null,
+  edFreq: 'none',
+  edDays: [],
 };
 
 /* ───────── 날짜 유틸 ───────── */
@@ -77,6 +79,67 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* ───────── 시간 · 반복 ───────── */
+/** '09:30' → '오전 9:30', '23:00' → '오후 11:00' */
+function fmtTime(hhmm) {
+  if (!hhmm) return '';
+  const [h, m] = String(hhmm).split(':').map(Number);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return '';
+  const ap = h < 12 ? '오전' : '오후';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${ap} ${h12}:${String(m).padStart(2, '0')}`;
+}
+
+/** 반복 할 일이 시작하는 날 (날짜가 없으면 만든 날) */
+function repeatStart(t) {
+  if (t.date) return t.date;
+  return ymd(new Date(t.createdAt || Date.now()));
+}
+
+/** 매주 반복의 요일 목록 (비어 있으면 시작일 요일) */
+function repeatDays(t) {
+  const days = t.repeat && Array.isArray(t.repeat.days) ? t.repeat.days : [];
+  if (days.length) return days;
+  return [parseYmd(repeatStart(t)).getDay()];
+}
+
+/** '🔁' 옆에 붙는 짧은 이름 */
+function repeatLabel(t) {
+  if (!t.repeat) return '';
+  switch (t.repeat.freq) {
+    case 'daily': return '매일';
+    case 'weekdays': return '평일';
+    case 'weekly': return `매주 ${repeatDays(t).map((d) => WD[d]).join('·')}`;
+    case 'monthly': return `매월 ${parseYmd(repeatStart(t)).getDate()}일`;
+    default: return '';
+  }
+}
+
+/** 이 할 일이 그 날짜에 나와야 하는가 (반복) */
+function occursOn(t, day) {
+  if (!t.repeat) return false;
+  const start = repeatStart(t);
+  if (day < start) return false;
+  const d = parseYmd(day);
+  switch (t.repeat.freq) {
+    case 'daily': return true;
+    case 'weekdays': return d.getDay() >= 1 && d.getDay() <= 5;
+    case 'weekly': return repeatDays(t).includes(d.getDay());
+    case 'monthly': return d.getDate() === parseYmd(start).getDate();
+    default: return false;
+  }
+}
+
+/** 그 날짜에 완료했는가 · 반복은 날짜별(doneDates), 한 번짜리는 전역(done) */
+function itemDone(t, day) {
+  if (t.repeat) return !!(t.doneDates && t.doneDates[day]);
+  return !!t.done;
+}
+function itemDoneAt(t, day) {
+  if (t.repeat) return (t.doneDates && t.doneDates[day]) || 0;
+  return t.doneAt || 0;
+}
+
 /* ───────── 렌더 ───────── */
 function render() {
   renderHeader();
@@ -104,7 +167,7 @@ function renderWeek() {
     if (d === state.today) cls.push('is-today');
     if (d === state.selected) cls.push('is-sel');
     const hasEvent = eventsOn(d).length > 0;
-    const hasTodo = state.todos.some((t) => !t.deleted && !t.done && t.date === d);
+    const hasTodo = state.todos.some((t) => !t.deleted && isRelevant(t, d) && !itemDone(t, d));
     const wdLabel = date.getDate() === 1 ? `${date.getMonth() + 1}월` : WD[date.getDay()];
     const wdCls = date.getDate() === 1 ? 'day__wd day__wd--mon' : 'day__wd';
     html += `<button type="button" class="${cls.join(' ')}" data-date="${d}" aria-pressed="${d === state.selected}">
@@ -188,6 +251,7 @@ function renderEvents() {
 
 /* ───────── 할 일 ───────── */
 function isRelevant(t, day) {
+  if (t.repeat) return occursOn(t, day); // 반복 할 일은 해당 날짜에만
   if (t.date === day) return true;
   if (t.date === null) return day === state.today ? true : false;
   if (day === state.today && t.date < state.today) return true; // 밀린 할 일
@@ -195,52 +259,84 @@ function isRelevant(t, day) {
 }
 
 function sortTodos(a, b) {
-  const rank = (t) => (t.date === null ? 2 : t.date < state.selected ? 0 : 1);
-  const ra = rank(a), rb = rank(b);
+  const ta = a.t, tb = b.t;
+  // 밀린 할 일 → 오늘(반복 포함) → 날짜 없음
+  const rank = (t) => (t.repeat ? 1 : t.date === null ? 2 : t.date < state.selected ? 0 : 1);
+  const ra = rank(ta), rb = rank(tb);
   if (ra !== rb) return ra - rb;
-  if (!!a.important !== !!b.important) return a.important ? -1 : 1;
-  return (a.createdAt || 0) - (b.createdAt || 0);
+  // 시간 있는 것 먼저, 이른 시간 → 늦은 시간
+  if (!!ta.time !== !!tb.time) return ta.time ? -1 : 1;
+  if (ta.time && tb.time && ta.time !== tb.time) return ta.time < tb.time ? -1 : 1;
+  if (!!ta.important !== !!tb.important) return ta.important ? -1 : 1;
+  return (ta.createdAt || 0) - (tb.createdAt || 0);
 }
 
-function calUrlFor(t) {
-  const day = t.date || state.selected;
-  const start = day.replace(/-/g, '');
-  const end = shift(day, 1).replace(/-/g, '');
+/** 반복 규칙 → 구글 캘린더 RRULE */
+function repeatRule(t) {
+  if (!t.repeat) return '';
+  const byDay = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  switch (t.repeat.freq) {
+    case 'daily': return 'RRULE:FREQ=DAILY';
+    case 'weekdays': return 'RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR';
+    case 'weekly': return `RRULE:FREQ=WEEKLY;BYDAY=${repeatDays(t).map((d) => byDay[d]).join(',')}`;
+    case 'monthly': return `RRULE:FREQ=MONTHLY;BYMONTHDAY=${parseYmd(repeatStart(t)).getDate()}`;
+    default: return '';
+  }
+}
+
+function calUrlFor(t, day) {
+  const base = day || t.date || state.selected;
   const q = new URLSearchParams({
     action: 'TEMPLATE',
     text: t.text,
-    dates: `${start}/${end}`,
     details: t.memo || '',
     ctz: 'Asia/Seoul',
   });
+  if (t.time) {
+    const [h, m] = t.time.split(':').map(Number);
+    const s = parseYmd(base);
+    s.setHours(h, m, 0, 0);
+    const e = new Date(s.getTime() + 30 * 60000);
+    const fmt = (d) => `${ymd(d)}T${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}00`;
+    q.set('dates', `${fmt(s)}/${fmt(e)}`);
+  } else {
+    q.set('dates', `${base.replace(/-/g, '')}/${shift(base, 1).replace(/-/g, '')}`);
+  }
+  const rule = repeatRule(t);
+  if (rule) q.set('recur', rule);
   return `https://calendar.google.com/calendar/render?${q.toString()}`;
 }
 
-function tagsFor(t) {
+function tagsFor(it) {
+  const t = it.t;
+  const day = it.day;
   const out = [];
+  if (t.time) out.push(`<span class="tag tag--time">${esc(fmtTime(t.time))}</span>`);
+  if (t.repeat) out.push(`<span class="tag tag--repeat">🔁 ${esc(repeatLabel(t))}</span>`);
   if (t.important) out.push('<span class="tag tag--star">★ 중요</span>');
-  if (t.date && t.date !== state.selected) {
+  if (!t.repeat && t.date && t.date !== day) {
     const late = t.date < state.today && !t.done;
     out.push(`<span class="tag${late ? ' tag--late' : ''}">${late ? '지남 · ' : ''}${relDate(t.date)}</span>`);
   }
-  if (t.date === null && state.selected === state.today) out.push('<span class="tag">날짜 없음</span>');
+  if (!t.repeat && t.date === null && day === state.today) out.push('<span class="tag">날짜 없음</span>');
   if (t.memo) out.push(`<span class="tag__memo">📝 ${esc(t.memo)}</span>`);
   return out.join('');
 }
 
-function todoHtml(t) {
-  const attrs = `data-id="${esc(t.id)}"`;
-  const check = `<button type="button" class="check" data-act="toggle" aria-pressed="${t.done}" aria-label="${t.done ? '완료 취소' : '완료'}">
+function todoHtml(it) {
+  const t = it.t;
+  const attrs = `data-id="${esc(t.id)}" data-day="${esc(it.day)}"`;
+  const check = `<button type="button" class="check" data-act="toggle" aria-pressed="${it.done}" aria-label="${it.done ? '완료 취소' : '완료'}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>`;
-  return `<li class="todo${t.done ? ' is-done' : ''}" ${attrs}>
+  return `<li class="todo${it.done ? ' is-done' : ''}" ${attrs}>
     ${check}
     <div class="todo__main" data-act="edit" role="button" tabindex="0" aria-label="할 일 편집">
       <div class="todo__text">${esc(t.text)}</div>
-      <div class="todo__meta">${tagsFor(t)}</div>
+      <div class="todo__meta">${tagsFor(it)}</div>
     </div>
     <div class="todo__acts">
-      <a class="act" data-act="cal" href="${esc(calUrlFor(t))}" target="_blank" rel="noopener" title="구글 캘린더에 추가" aria-label="구글 캘린더에 추가">
+      <a class="act" data-act="cal" href="${esc(calUrlFor(t, it.day))}" target="_blank" rel="noopener" title="구글 캘린더에 추가" aria-label="구글 캘린더에 추가">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 2v2H5.5A2.5 2.5 0 0 0 3 6.5v12A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5v-12A2.5 2.5 0 0 0 18.5 4H17V2h-2v2H9V2H7Zm12 8v8.5a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5V10h14ZM7 12v2h2v-2H7Zm4 0v2h2v-2h-2Zm4 0v2h2v-2h-2Zm-8 4v2h2v-2H7Zm4 0v2h2v-2h-2Z" fill="currentColor"/></svg>
       </a>
       <button type="button" class="act act--del" data-act="del" title="삭제" aria-label="삭제">✕</button>
@@ -248,10 +344,20 @@ function todoHtml(t) {
   </li>`;
 }
 
+/** 그 날짜 탭에 보여 줄 항목 (반복은 날짜별 완료 상태를 붙인다) */
+function itemsOn(day) {
+  const out = [];
+  for (const t of state.todos) {
+    if (t.deleted || !isRelevant(t, day)) continue;
+    out.push({ t, day, done: itemDone(t, day), doneAt: itemDoneAt(t, day) });
+  }
+  return out;
+}
+
 function renderTodos() {
-  const live = state.todos.filter((t) => !t.deleted);
-  const active = live.filter((t) => !t.done && isRelevant(t, state.selected)).sort(sortTodos);
-  const done = live.filter((t) => t.done && isRelevant(t, state.selected)).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+  const items = itemsOn(state.selected);
+  const active = items.filter((x) => !x.done).sort(sortTodos);
+  const done = items.filter((x) => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
 
   const list = el('todoList');
   if (active.length) {
@@ -274,8 +380,7 @@ function renderTodos() {
     doneList.innerHTML = '';
   }
 
-  const totalActive = live.filter((t) => !t.done && isRelevant(t, state.selected)).length;
-  el('todoCount').textContent = totalActive ? `${totalActive}개 남음` : '';
+  el('todoCount').textContent = active.length ? `${active.length}개 남음` : '';
 }
 
 function renderSync() {
@@ -337,12 +442,25 @@ function touch(t) {
   t.updatedAt = Date.now();
 }
 
+function quickAddFreq() {
+  const v = el('addRepeat').value;
+  return v && v !== 'none' ? v : null;
+}
+
 function addTodo(text) {
   const now = Date.now();
+  const freq = quickAddFreq();
+  let date = dateForAdd();
+  if (freq && !date) date = state.today; // 반복은 시작일이 있어야 한다
+  const repeat = freq
+    ? { freq, days: freq === 'weekly' ? [parseYmd(date).getDay()] : [] }
+    : null;
   const t = store.normalizeTodo({
     id: store.newId(),
     text,
-    date: dateForAdd(),
+    date,
+    time: el('addTime').value || null,
+    repeat,
     important: !!state.ui.addStar,
     createdAt: now,
     updatedAt: now,
@@ -352,6 +470,12 @@ function addTodo(text) {
   schedulePush();
   renderTodos();
   renderWeek();
+
+  // 한 번 넣은 시간·반복이 다음 입력에 따라오지 않게 되돌린다
+  el('addTime').value = '';
+  el('addRepeat').value = 'none';
+  if (t.repeat) toast(`${repeatLabel(t)} 반복으로 넣었어요`);
+  else if (t.time) toast(`${fmtTime(t.time)} 할 일로 넣었어요`);
   return t;
 }
 
@@ -366,9 +490,20 @@ function updateTodo(id, patch) {
   return t;
 }
 
-function toggleDone(id) {
+function toggleDone(id, day) {
   const t = state.todos.find((x) => x.id === id && !x.deleted);
   if (!t) return;
+  if (t.repeat) {
+    // 반복 할 일은 날짜별로 독립 체크
+    const date = day || state.selected;
+    const map = { ...(t.doneDates || {}) };
+    const on = !map[date];
+    if (on) map[date] = Date.now();
+    else delete map[date];
+    updateTodo(id, { doneDates: map, done: false, doneAt: null });
+    toast(on ? `${relDate(date)} 완료했어요` : '완료를 취소했어요');
+    return;
+  }
   const done = !t.done;
   updateTodo(id, { done, doneAt: done ? Date.now() : null });
   toast(done ? '완료했어요' : '완료를 취소했어요');
@@ -383,7 +518,7 @@ function deleteTodo(id) {
   schedulePush();
   renderTodos();
   renderWeek();
-  toast('삭제했어요');
+  toast(t.repeat ? '반복 할 일을 지웠어요' : '삭제했어요');
 }
 
 /* ───────── 동기화 ───────── */
@@ -400,10 +535,13 @@ function schedulePush() {
 }
 
 function sameItems(a, b) {
-  const key = (x) => JSON.stringify(
-    x.map((t) => [t.id, t.text, t.date, t.important, t.memo, t.done, t.updatedAt, !!t.deleted])
-      .sort((p, q) => p[0].localeCompare(q[0])),
-  );
+  const sig = (t) => [
+    t.id, t.text, t.date, t.time,
+    t.repeat ? `${t.repeat.freq}:${(t.repeat.days || []).join(',')}` : '',
+    Object.keys(t.doneDates || {}).sort().map((k) => `${k}=${t.doneDates[k]}`).join(';'),
+    t.important, t.memo, t.done, t.updatedAt, !!t.deleted,
+  ].join('|');
+  const key = (x) => JSON.stringify(x.map(sig).sort());
   return key(a) === key(b);
 }
 
@@ -541,11 +679,15 @@ function openEditor(id) {
   if (!t) return;
   state.editId = id;
   state.edDate = t.date;
+  state.edFreq = t.repeat ? t.repeat.freq : 'none';
+  state.edDays = t.repeat && t.repeat.freq === 'weekly' ? [...repeatDays(t)] : [];
   el('edText').value = t.text;
   el('edMemo').value = t.memo || '';
+  el('edTime').value = t.time || '';
   el('edStar').setAttribute('aria-pressed', String(!!t.important));
   el('edDateInput').value = t.date || '';
   renderEditorDates();
+  renderEditorRepeat();
   el('edCalendar').href = calUrlFor(t);
   const sheet = el('editorSheet');
   if (typeof sheet.showModal === 'function') sheet.showModal();
@@ -566,6 +708,35 @@ function renderEditorDates() {
   el('edDateInput').value = state.edDate || '';
 }
 
+function renderEditorRepeat() {
+  document.querySelectorAll('[data-rep]').forEach((b) => {
+    b.classList.toggle('is-on', b.dataset.rep === state.edFreq);
+  });
+  // 매주인데 요일이 비어 있으면 시작일 요일을 기본으로 둔다
+  if (state.edFreq === 'weekly' && !state.edDays.length) {
+    state.edDays = [parseYmd(state.edDate || state.today).getDay()];
+  }
+  const wd = el('edWeekdays');
+  wd.hidden = state.edFreq !== 'weekly';
+  document.querySelectorAll('[data-ed-wd]').forEach((b) => {
+    b.classList.toggle('is-on', state.edDays.includes(Number(b.dataset.edWd)));
+  });
+  el('edDatesHint').textContent = state.edFreq === 'none'
+    ? ''
+    : '시작일부터 반복해요. 날짜를 비우면 오늘부터 시작합니다.';
+}
+
+function editorCalendarUrl() {
+  const t = state.todos.find((x) => x.id === state.editId);
+  if (!t) return;
+  el('edCalendar').href = calUrlFor({
+    ...t,
+    date: state.edDate,
+    time: el('edTime').value || null,
+    repeat: state.edFreq === 'none' ? null : { freq: state.edFreq, days: state.edDays },
+  }, state.edDate);
+}
+
 function closeSheet(id) {
   const sheet = el(id);
   if (typeof sheet.close === 'function') sheet.close();
@@ -577,14 +748,30 @@ function saveEditor() {
   if (!id) return;
   const text = el('edText').value.trim();
   if (!text) { el('edText').focus(); return; }
-  updateTodo(id, {
+  const prev = state.todos.find((x) => x.id === id) || {};
+  const freq = state.edFreq;
+  let date = state.edDate || null;
+  if (freq !== 'none' && !date) date = state.today;
+  const repeat = freq === 'none'
+    ? null
+    : { freq, days: freq === 'weekly' ? [...state.edDays].sort((a, b) => a - b) : [] };
+  const patch = {
     text,
-    date: state.edDate || null,
+    date,
+    time: el('edTime').value || null,
+    repeat,
     important: el('edStar').getAttribute('aria-pressed') === 'true',
     memo: el('edMemo').value.trim(),
-  });
+  };
+  if (!!prev.repeat !== !!repeat) {
+    // 반복↔단일을 바꾸면 완료 기록을 새로 시작한다
+    patch.done = false;
+    patch.doneAt = null;
+    patch.doneDates = {};
+  }
+  updateTodo(id, patch);
   closeSheet('editorSheet');
-  toast('저장했어요');
+  toast(repeat ? `${repeatLabel({ ...prev, ...patch })} 반복으로 저장했어요` : '저장했어요');
 }
 
 /* ───────── 설정 시트 ───────── */
@@ -711,7 +898,7 @@ function bind() {
       return; // 링크 기본 동작
     }
     ev.preventDefault();
-    if (act === 'toggle') toggleDone(id);
+    if (act === 'toggle') toggleDone(id, li.dataset.day);
     else if (act === 'edit') openEditor(id);
     else if (act === 'del') deleteTodo(id);
   };
@@ -739,16 +926,49 @@ function bind() {
       else if (w === 'tomorrow') state.edDate = shift(state.today, 1);
       else if (w === 'week') state.edDate = weekEnd();
       renderEditorDates();
-      const t = state.todos.find((x) => x.id === state.editId);
-      if (t) el('edCalendar').href = calUrlFor({ ...t, date: state.edDate });
+      renderEditorRepeat();
+      editorCalendarUrl();
     });
   });
 
   el('edDateInput').addEventListener('change', () => {
     state.edDate = el('edDateInput').value || null;
     renderEditorDates();
-    const t = state.todos.find((x) => x.id === state.editId);
-    if (t) el('edCalendar').href = calUrlFor({ ...t, date: state.edDate });
+    renderEditorRepeat();
+    editorCalendarUrl();
+  });
+
+  document.querySelectorAll('[data-rep]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.edFreq = b.dataset.rep;
+      if (state.edFreq === 'weekly' && !state.edDays.length) {
+        state.edDays = [parseYmd(state.edDate || state.today).getDay()];
+      }
+      renderEditorRepeat();
+      editorCalendarUrl();
+    });
+  });
+
+  document.querySelectorAll('[data-ed-wd]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const d = Number(b.dataset.edWd);
+      const i = state.edDays.indexOf(d);
+      if (i >= 0) {
+        if (state.edDays.length === 1) { toast('요일은 하나 이상 골라야 해요'); return; }
+        state.edDays.splice(i, 1);
+      } else {
+        state.edDays.push(d);
+      }
+      state.edDays.sort((x, y) => x - y);
+      renderEditorRepeat();
+      editorCalendarUrl();
+    });
+  });
+
+  el('edTime').addEventListener('change', () => editorCalendarUrl());
+  el('edTimeClear').addEventListener('click', () => {
+    el('edTime').value = '';
+    editorCalendarUrl();
   });
 
   el('edStar').addEventListener('click', () => {
