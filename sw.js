@@ -4,7 +4,7 @@
    · 오프라인에서도 마지막으로 받은 화면은 열린다
    =========================================================== */
 
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const SHELL_CACHE = `ct-shell-${VERSION}`;
 
 const SHELL = [
@@ -16,10 +16,10 @@ const SHELL = [
   './js/store.js',
   './js/sync.js',
   './manifest.webmanifest',
-  './assets/icon-192.png',
-  './assets/icon-512.png',
-  './assets/icon-180.png',
-  './assets/favicon.png',
+  './assets/icon-192.png?v=2',
+  './assets/icon-512.png?v=2',
+  './assets/icon-180.png?v=2',
+  './assets/favicon.png?v=2',
 ];
 
 self.addEventListener('install', (event) => {
