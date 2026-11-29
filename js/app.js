@@ -425,6 +425,15 @@ function renderAddChips() {
   const star = el('addStar');
   star.setAttribute('aria-pressed', String(!!state.ui.addStar));
   star.classList.toggle('is-on', !!state.ui.addStar);
+  renderAddTimeChip();
+}
+
+/** 빠른 추가의 시간 칩 · 값이 있으면 '오전 9:30', 없으면 '시간' */
+function renderAddTimeChip() {
+  const v = el('addTime').value;
+  el('addTimeLabel').textContent = v ? fmtTime(v) : '시간';
+  const wrap = el('addTime').closest('.pick--time');
+  if (wrap) wrap.classList.toggle('is-set', !!v);
 }
 
 function dateForAdd() {
@@ -474,6 +483,7 @@ function addTodo(text) {
   // 한 번 넣은 시간·반복이 다음 입력에 따라오지 않게 되돌린다
   el('addTime').value = '';
   el('addRepeat').value = 'none';
+  renderAddTimeChip();
   if (t.repeat) toast(`${repeatLabel(t)} 반복으로 넣었어요`);
   else if (t.time) toast(`${fmtTime(t.time)} 할 일로 넣었어요`);
   return t;
@@ -966,6 +976,8 @@ function bind() {
   });
 
   el('edTime').addEventListener('change', () => editorCalendarUrl());
+  el('addTime').addEventListener('input', renderAddTimeChip);
+  el('addTime').addEventListener('change', renderAddTimeChip);
   el('edTimeClear').addEventListener('click', () => {
     el('edTime').value = '';
     editorCalendarUrl();

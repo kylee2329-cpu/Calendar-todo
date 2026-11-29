@@ -63,8 +63,9 @@
       <button type="button" class="pick" data-add-when="week">이번 주</button>
       <button type="button" class="pick" data-add-when="none">날짜 없음</button>
       <button type="button" class="pick pick--star" id="addStar" aria-pressed="false" title="중요">★</button>
-      <label class="pick pick--time" title="시간">
+      <label class="pick pick--time" title="시간 지정">
         <span aria-hidden="true">⏰</span>
+        <span class="pick__label" id="addTimeLabel">시간</span>
         <input type="time" id="addTime" aria-label="시간 지정 (선택)">
       </label>
       <select class="pick pick--repeat" id="addRepeat" aria-label="반복 주기">

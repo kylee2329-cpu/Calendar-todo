@@ -454,22 +454,29 @@ button { -webkit-appearance: none; appearance: none; }
 .pick--date { padding: 4px 8px; color: var(--muted); font-weight: 600; max-width: 132px; }
 
 /* 시간 · 반복 칩 */
-.pick--time { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; }
-.pick--time input[type="time"] {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
+.pick--time {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
   font-variant-numeric: tabular-nums;
+}
+/* 실제 입력은 칩 위에 투명하게 올려 두어, 탭하면 기기 시간 선택기가 뜨게 한다 */
+.pick--time input[type="time"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
   padding: 0;
   margin: 0;
-  width: 70px;
-  outline: none;
-  -webkit-appearance: none;
-  appearance: none;
+  cursor: pointer;
 }
-.pick--time input[type="time"]::-webkit-date-and-time-value { text-align: left; }
+.pick--time:focus-within { border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent-ink); }
+.pick--time.is-set { color: var(--accent-ink); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.pick__label { white-space: nowrap; }
 
 select.pick {
   -webkit-appearance: none;
