@@ -61,13 +61,8 @@
       <button type="button" class="pick" data-add-when="day">오늘</button>
       <button type="button" class="pick" data-add-when="tomorrow">내일</button>
       <button type="button" class="pick" data-add-when="week">이번 주</button>
-      <button type="button" class="pick" data-add-when="none">날짜 없음</button>
+      <button type="button" class="pick" data-add-when="none">없음</button>
       <button type="button" class="pick pick--star" id="addStar" aria-pressed="false" title="중요">★</button>
-      <label class="pick pick--time" title="시간 지정">
-        <span aria-hidden="true">⏰</span>
-        <span class="pick__label" id="addTimeLabel">시간</span>
-        <input type="time" id="addTime" aria-label="시간 지정 (선택)">
-      </label>
       <select class="pick pick--repeat" id="addRepeat" aria-label="반복 주기">
         <option value="none">반복 안 함</option>
         <option value="daily">🔁 매일</option>
@@ -75,6 +70,11 @@
         <option value="weekly">🔁 매주</option>
         <option value="monthly">🔁 매월</option>
       </select>
+      <label class="pick pick--time" title="시간 지정">
+        <span aria-hidden="true">⏰</span>
+        <span class="pick__label" id="addTimeLabel">시간</span>
+        <input type="time" id="addTime" aria-label="시간 지정 (선택)">
+      </label>
     </div>
     <div class="quickadd__row">
       <input class="quickadd__input" id="addInput" type="text" placeholder="할 일을 입력하세요" enterkeyhint="done" maxlength="200">
