@@ -67,7 +67,8 @@ def unseal(key_b64: str, box: dict) -> dict:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default="work/calendar-todo/state/sync.json")
+    ap.add_argument("--config", default=str(Path(__file__).resolve().parent.parent / "state" / "sync.json"),
+                    help="동기화 설정(기본: 이 저장소의 state/sync.json)")
     ap.add_argument("--text", required=True)
     ap.add_argument("--date", default=None, help="YYYY-MM-DD or omitted")
     ap.add_argument("--time", default=None, help="HH:MM (선택)")
