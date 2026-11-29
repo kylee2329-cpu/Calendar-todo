@@ -35,8 +35,9 @@
       ls.setItem('ct.todos.v1', JSON.stringify({
         v: 1, updatedAt: now, items: [
           base('t_demo1', { text: '아침 스트레칭', time: '07:00', repeat: { freq: 'daily', days: [] }, doneDates: { [today]: now } }),
-          base('t_demo2', { text: '에그만 재고·출고 확인', time: '09:30', repeat: { freq: 'weekdays', days: [] }, important: true }),
-          base('t_demo3', { text: '주간 정산 (본부장)', time: '18:30', repeat: { freq: 'weekly', days: [1, 4] }, memo: '세금계산서 포함' }),
+          base('t_demo2', { text: '에그만 재고·출고 확인', time: '09:30', repeat: { freq: 'daily', days: [] }, important: true }),
+          base('t_demo3', { text: '주간 정산 (본부장)', time: '18:30', repeat: { freq: 'weekly', days: [0, 3] }, memo: '세금계산서 포함' }),
+          base('t_demo7', { text: '월말 결산 마감', time: '21:00', repeat: { freq: 'monthly', days: [] } }),
           base('t_demo4', { text: '팀 회의 안건 정리', date: tmr, time: '11:00' }),
           base('t_demo5', { text: '장보기 목록', date: null }),
           base('t_demo6', { text: '현관문 배터리 주문', done: true, doneAt: now }),
