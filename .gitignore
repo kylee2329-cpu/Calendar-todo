@@ -8,3 +8,7 @@ state/
 build/
 *.log
 .DS_Store
+
+# 파이썬 캐시
+tools/__pycache__/
+*.pyc
