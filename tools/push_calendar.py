@@ -72,7 +72,16 @@ def run_gog(args: list[str], account: str) -> dict:
     data, _ = json.JSONDecoder().raw_decode(out[idx:])
     if not data.get("ok"):
         raise RuntimeError(f"gog 실패: {data.get('code')} {data.get('message')}")
-    return data.get("data", {})
+    d_data = data.get("data", {})
+    saved_to = d_data.get("saved_to")
+    if saved_to and os.path.exists(saved_to):
+        try:
+            with open(saved_to, encoding="utf-8") as f:
+                full_doc = json.load(f)
+                return full_doc.get("data", d_data)
+        except Exception as exc:
+            print(f"[warn] saved_to 로드 실패({saved_to}): {exc}", file=sys.stderr)
+    return d_data
 
 
 def to_kst(value: str) -> str:
